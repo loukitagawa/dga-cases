@@ -101,6 +101,12 @@
   gap: calc(9 * var(--unit));
   min-height: calc(58 * var(--unit));
   padding: calc(7 * var(--unit)) var(--card-padding);
+  color: inherit;
+  text-decoration: none;
+}
+
+.campaign-card:focus-visible {
+  outline-offset: -3px;
 }
 
 .campaign-icon {
@@ -271,6 +277,62 @@
 
 .metric-row dd {
   font-weight: 750;
+}
+
+.school-districts-primary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(5 * var(--unit));
+  padding-inline: var(--card-padding);
+}
+
+.primary-metrics.school-districts-primary > div {
+  position: relative;
+  justify-content: center;
+  padding: calc(5 * var(--unit));
+  padding-inline-start: calc(34 * var(--unit));
+  border: 1px solid var(--card-border);
+  border-radius: calc(5 * var(--unit));
+  background: #1d1d20;
+  text-align: start;
+}
+
+.school-districts-primary .primary-metric-icon,
+.school-districts-metrics .metric-row dt svg {
+  width: calc(18 * var(--unit));
+  height: calc(18 * var(--unit));
+  padding: calc(3 * var(--unit));
+  border-radius: calc(4 * var(--unit));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.school-districts-primary .primary-metric-icon {
+  position: absolute;
+  inset-inline-start: calc(5 * var(--unit));
+  top: 50%;
+  width: calc(23 * var(--unit));
+  height: calc(23 * var(--unit));
+  padding: calc(4 * var(--unit));
+  transform: translateY(-50%);
+}
+
+.school-districts-primary > div:first-child .primary-metric-icon {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.school-districts-metrics {
+  display: grid;
+  flex: 1;
+  padding-inline: var(--card-padding);
+}
+
+.school-districts-metrics .metric-row {
+  padding-block: calc(2 * var(--unit));
+}
+
+.school-districts-metrics .metric-row:last-child {
+  border-bottom: 0;
 }
 
 .pacer-home .filing-chart {
@@ -502,6 +564,25 @@
 @container (max-width: 380px) {
   .campaign-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (min-width: 880px) {
+  .campaign-grid,
+  .monitoring-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (381px <= width < 880px) {
+  .campaign-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (640px < width < 880px) {
+  .monitoring-grid > :last-child {
+    grid-column: 1 / -1;
   }
 }
 /* =========================================

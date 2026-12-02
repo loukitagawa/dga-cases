@@ -134,6 +134,11 @@ body {
   box-shadow: 0 10px 24px rgb(0 0 0 / 13%);
 }
 
+.school-districts-table-card {
+  --table-accent: var(--blue);
+  --table-accent-soft: var(--blue-soft);
+}
+
 .case-table-heading,
 .case-table-title {
   display: flex;

@@ -1,0 +1,511 @@
+
+/* ==========================================
+   SCHOOL DISTRICTS TABLE
+========================================== */
+
+.school-districts-wrapper {
+  --sd-bg: #101012;
+  --sd-card: #171719;
+  --sd-orange: #ffad66;
+  --sd-border: #493326;
+  --sd-text: #f5f5f5;
+  --sd-muted: #a1a1aa;
+  --sd-green: #4ade80;
+
+  width: 100%;
+  min-width: 0;
+
+  color: var(--sd-text);
+
+  font-family: inherit;
+}
+
+.school-districts-wrapper *,
+.school-districts-wrapper *::before,
+.school-districts-wrapper *::after {
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   MAIN CARD
+========================================== */
+
+.school-districts-wrapper #school-districts {
+  width: 100%;
+  min-width: 0;
+
+  padding: 24px;
+
+  background: var(--sd-bg);
+
+  border: 1px solid var(--sd-border);
+  border-top: 2px solid var(--sd-orange);
+
+  border-radius: 16px;
+
+  box-shadow:
+    0 0 24px rgba(255, 173, 102, 0.07),
+    0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.school-districts-wrapper h1,
+.school-districts-wrapper h2 {
+  color: var(--sd-orange);
+
+  font-weight: 700;
+
+  letter-spacing: -0.5px;
+}
+
+.school-districts-wrapper h2 {
+  font-size: 25px;
+}
+
+.school-districts-wrapper p {
+  color: var(--sd-muted);
+
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ==========================================
+   TABLE CONTAINER
+========================================== */
+
+.school-districts-wrapper .table-wrapper,
+.school-districts-wrapper .table-container,
+.school-districts-wrapper .case-table-wrapper,
+.school-districts-wrapper .case-table-container {
+  width: 100%;
+  min-width: 0;
+
+  overflow-x: auto;
+
+  border-radius: 10px;
+}
+
+/* ==========================================
+   MAIN TABLE
+========================================== */
+
+.school-districts-wrapper table {
+  width: 100%;
+  min-width: 0;
+
+  table-layout: fixed;
+
+  border-collapse: separate;
+  border-spacing: 0;
+
+  background: var(--sd-card);
+
+  border: 1px solid var(--sd-border);
+  border-radius: 10px;
+
+  overflow: hidden;
+
+  font-size: 12px;
+}
+
+/* ==========================================
+   TABLE HEADERS
+========================================== */
+
+.school-districts-wrapper thead {
+  background: linear-gradient(
+    180deg,
+    #33251b,
+    #211b17
+  );
+}
+
+.school-districts-wrapper th {
+  height: 68px;
+
+  padding: 14px 8px;
+
+  color: var(--sd-orange);
+
+  font-size: 11px;
+  font-weight: 700;
+
+  line-height: 1.5;
+
+  text-align: left;
+  vertical-align: middle;
+
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  border-bottom: 1px solid #68482f;
+  border-right: 1px solid #382c24;
+}
+
+.school-districts-wrapper th:last-child {
+  border-right: none;
+}
+
+/* ==========================================
+   TABLE BODY
+========================================== */
+
+.school-districts-wrapper td {
+  padding: 14px 8px;
+
+  color: #e4e4e7;
+
+  font-size: 12px;
+  line-height: 1.6;
+
+  vertical-align: middle;
+
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  border-bottom: 1px solid #29292d;
+  border-right: 1px solid #242427;
+}
+
+.school-districts-wrapper td:last-child {
+  border-right: none;
+}
+
+.school-districts-wrapper tbody tr {
+  background: #151517;
+
+  transition: background 180ms ease;
+}
+
+.school-districts-wrapper tbody tr:nth-child(even) {
+  background: #1b1b1e;
+}
+
+.school-districts-wrapper tbody tr:hover {
+  background: #2c221a;
+}
+
+.school-districts-wrapper tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ==========================================
+   COLUMN WIDTHS
+========================================== */
+
+/* Plaintiff */
+
+.school-districts-wrapper th:nth-child(1) {
+  width: 21%;
+}
+
+/* Filer */
+
+.school-districts-wrapper th:nth-child(2) {
+  width: 12%;
+}
+
+/* Case number */
+
+.school-districts-wrapper th:nth-child(3) {
+  width: 13%;
+}
+
+/* Complaint + CCS Filed */
+
+.school-districts-wrapper th:nth-child(4) {
+  width: 9%;
+}
+
+/* Date Filed */
+
+.school-districts-wrapper th:nth-child(5) {
+  width: 9%;
+}
+
+/* Case Assignment */
+
+.school-districts-wrapper th:nth-child(6) {
+  width: 9%;
+}
+
+/* Proposed Summons */
+
+.school-districts-wrapper th:nth-child(7) {
+  width: 9%;
+}
+
+/* Summons Issued */
+
+.school-districts-wrapper th:nth-child(8) {
+  width: 8%;
+}
+
+/* Email Summons */
+
+.school-districts-wrapper th:nth-child(9) {
+  width: 10%;
+}
+
+/* ==========================================
+   PLAINTIFF AND CASE NUMBER
+========================================== */
+
+.school-districts-wrapper td:nth-child(1) {
+  color: #ffffff;
+
+  font-weight: 600;
+}
+
+.school-districts-wrapper td:nth-child(3) {
+  color: var(--sd-orange);
+
+  font-weight: 500;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.school-districts-wrapper td:nth-child(5) {
+  color: #b4b4bd;
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================
+   CHECKBOX COLUMNS
+========================================== */
+
+.school-districts-wrapper :is(th, td):is(
+  :nth-child(4),
+  :nth-child(6),
+  :nth-child(7),
+  :nth-child(8),
+  :nth-child(9)
+) {
+  text-align: center;
+}
+
+.school-districts-wrapper input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+
+  margin: 0;
+
+  accent-color: var(--sd-green);
+
+  vertical-align: middle;
+}
+
+.school-districts-wrapper input[type="checkbox"]:disabled {
+  opacity: 1;
+
+  cursor: default;
+}
+
+/* ==========================================
+   STATUS BADGES
+========================================== */
+
+.school-districts-wrapper .status-badge,
+.school-districts-wrapper .checkbox-status {
+  display: inline-flex;
+
+  justify-content: center;
+  align-items: center;
+
+  gap: 5px;
+
+  padding: 6px 8px;
+
+  border-radius: 6px;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  white-space: normal;
+}
+
+.school-districts-wrapper .status-badge.completed,
+.school-districts-wrapper .checkbox-status.is-checked,
+.school-districts-wrapper [data-status="completed"] {
+  color: #4ade80;
+
+  background: rgba(74, 222, 128, 0.1);
+
+  border: 1px solid rgba(74, 222, 128, 0.2);
+}
+
+.school-districts-wrapper .status-badge.pending,
+.school-districts-wrapper .checkbox-status.is-unchecked,
+.school-districts-wrapper [data-status="pending"] {
+  color: #ffad66;
+
+  background: rgba(255, 173, 102, 0.08);
+
+  border: 1px solid rgba(255, 173, 102, 0.2);
+}
+
+/* ==========================================
+   SEARCH AND ROW SELECTOR
+========================================== */
+
+.school-districts-wrapper input:not([type="checkbox"]),
+.school-districts-wrapper select {
+  background: #1c1c20;
+
+  color: #f5f5f5;
+
+  border: 1px solid #38383d;
+  border-radius: 8px;
+
+  padding: 9px 12px;
+
+  font-size: 12px;
+
+  outline: none;
+}
+
+.school-districts-wrapper select {
+  cursor: pointer;
+
+  color-scheme: dark;
+}
+
+.school-districts-wrapper input:focus,
+.school-districts-wrapper select:focus {
+  border-color: var(--sd-orange);
+
+  box-shadow:
+    0 0 0 3px rgba(255, 173, 102, 0.1);
+}
+
+/* ==========================================
+   PAGINATION
+========================================== */
+
+.school-districts-wrapper .table-pagination,
+.school-districts-wrapper .pagination {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  padding: 18px 0 0;
+
+  color: var(--sd-muted);
+
+  font-size: 12px;
+}
+
+.school-districts-wrapper .table-pagination button,
+.school-districts-wrapper .pagination button {
+  background: #1d1d21;
+
+  color: #d4d4d8;
+
+  border: 1px solid #39393e;
+  border-radius: 7px;
+
+  padding: 8px 13px;
+
+  font-size: 12px;
+
+  cursor: pointer;
+
+  transition: all 180ms ease;
+}
+
+.school-districts-wrapper .table-pagination button:hover:not(:disabled),
+.school-districts-wrapper .pagination button:hover:not(:disabled) {
+  background: #2c2119;
+
+  color: var(--sd-orange);
+
+  border-color: var(--sd-orange);
+}
+
+.school-districts-wrapper button.active,
+.school-districts-wrapper button[aria-current="page"] {
+  background: var(--sd-orange);
+
+  color: #141414;
+
+  border-color: var(--sd-orange);
+
+  font-weight: 700;
+}
+
+.school-districts-wrapper button:disabled {
+  opacity: 0.4;
+
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   TV AND LARGE DESKTOP
+========================================== */
+
+@media (min-width: 1600px) {
+  .school-districts-wrapper th {
+    font-size: 13px;
+  }
+
+  .school-districts-wrapper td {
+    font-size: 14px;
+
+    padding: 16px 12px;
+  }
+}
+
+/* ==========================================
+   SMALL DESKTOP
+========================================== */
+
+@media (max-width: 1200px) {
+  .school-districts-wrapper #school-districts {
+    padding: 16px;
+  }
+
+  .school-districts-wrapper th,
+  .school-districts-wrapper td {
+    padding: 10px 6px;
+
+    font-size: 11px;
+  }
+}
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 768px) {
+  .school-districts-wrapper {
+    overflow-x: auto;
+  }
+
+  .school-districts-wrapper table {
+    min-width: 1000px;
+  }
+
+  .school-districts-wrapper #school-districts {
+    padding: 12px;
+  }
+
+  .school-districts-wrapper h2 {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-districts-wrapper * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
