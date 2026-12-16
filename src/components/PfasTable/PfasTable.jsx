@@ -1,4 +1,5 @@
-﻿import { Files } from "lucide-react";
+﻿
+import { Files } from "lucide-react";
 import CaseTable from "../CaseTable/CaseTable";
 import "./PfasTable.css";
 
@@ -8,11 +9,29 @@ const COLUMNS = [
   { key: "caseNumber", label: "Case number" },
   { key: "dateFiled", label: "Date filed" },
   { key: "filer", label: "Filer" },
-  { key: "dropboxUploaded", label: "Dropbox uploaded", checkbox: true },
-  { key: "filed", label: "Filed", checkbox: true }
+  {
+    key: "dropboxUploaded",
+    label: "Dropbox uploaded",
+    checkbox: true
+  },
+  {
+    key: "filed",
+    label: "Filed",
+    checkbox: true
+  },
+  {
+    key: "summonsIssued",
+    label: "Summons Issued",
+    checkbox: true
+  }
 ];
 
-function PfasTable({ records, loading, error, viewport }) {
+function PfasTable({
+  records,
+  loading,
+  error,
+  viewport
+}) {
   return (
     <CaseTable
       id="pfas"

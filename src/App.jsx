@@ -8,9 +8,8 @@ import {
   useSyncExternalStore
 } from "react";
 
-import Header, {
-  RecentActivity
-} from "./components/Header/Header";
+import Header from "./components/Header/Header";
+import ActivityLogs from "./components/ActivityLogs/ActivityLogs";
 
 import PfasTable from "./components/PfasTable/PfasTable";
 
@@ -125,6 +124,7 @@ function App() {
     const content = contentRef.current;
 
     if (!frame || !content) return;
+    if (frame.parentElement?.dataset.page === "activity") return;
 
     const {
       clientWidth: width,
@@ -309,7 +309,7 @@ function App() {
                 API CONNECTION ERROR
             ================================= */}
 
-            {error && (
+            {error && page !== "activity" && (
               <div
                 className="api-error"
                 role="alert"
@@ -361,24 +361,7 @@ function App() {
                 ACTIVITY LOGS
             ================================= */}
 
-            {page === "activity" && (
-              <div className="activity-page">
-
-                <h1 tabIndex={-1}>
-                  Activity Logs
-                </h1>
-
-                <RecentActivity
-                  pageSize={Math.max(
-                    1,
-                    Math.floor(
-                      (viewport.height - 145) / 50
-                    )
-                  )}
-                />
-
-              </div>
-            )}
+            {page === "activity" && <ActivityLogs />}
 
           </div>
 

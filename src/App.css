@@ -80,6 +80,15 @@ body {
   transform-origin: top center;
 }
 
+.dashboard[data-page="activity"] .dashboard-viewport {
+  overflow: auto;
+}
+
+.dashboard[data-page="activity"] .dashboard-page {
+  position: static;
+  transform: none;
+}
+
 .dashboard[data-page="home"] {
   padding-bottom: clamp(0.5rem, 0.9vw, 0.875rem);
 }

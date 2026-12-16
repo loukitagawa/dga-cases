@@ -1,9 +1,4 @@
-﻿
-import {
-  useState,
-  useEffect,
-  useRef
-} from "react";
+﻿import { useState, useEffect, useRef } from "react";
 
 import {
   BadgeCheck,
@@ -25,29 +20,28 @@ import {
 } from "lucide-react";
 
 import useTeamActivity from "../../hooks/useTeamActivity";
-
 import "./Header.css";
 
 // ==========================================
 // CONFIGURATION
 // ==========================================
 
-const numberFormat =
-  new Intl.NumberFormat("en-US");
+const numberFormat = new Intl.NumberFormat("en-US");
 
 const ACTIVITY_ROTATION_INTERVAL = 5000;
 
 const SMA_STAGES = [
   ["Filed", "smaFiled"],
   ["Assigned", "smaCaseAssignmentToYgr"],
-  ["Summons", "smaFiledSummons"],
-  ["Confirmed", "smaConfirmationIssued"],
+  ["Proposed Summons", "smaFiledSummons"],
+  ["Summons Issued", "smaConfirmationIssued"],
   ["Emailed", "smaEmailSummons"]
 ];
 
 const PFAS_METRICS = [
   ["PACER filings", "pfasFiled"],
   ["Dropbox uploads", "pfasDropboxUploads"],
+  ["Summons issued", "pfasSummonsIssued"],
   ["Pending documents", "pfasPendingDocuments"]
 ];
 
@@ -62,20 +56,8 @@ const SCHOOL_DISTRICT_METRICS = [
 // HELPERS
 // ==========================================
 
-function formatValue(value) {
-  if (value == null || value === "") {
-    return "—";
-  }
-
-  return typeof value === "number"
-    ? numberFormat.format(value)
-    : value;
-}
-
 function countValue(value) {
-  if (value == null || value === "") {
-    return null;
-  }
+  if (value == null || value === "") return null;
 
   const count = Number(value);
 
@@ -91,9 +73,7 @@ function countValue(value) {
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() =>
     typeof window !== "undefined" &&
-    window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 
   useEffect(() => {
@@ -105,16 +85,10 @@ function useReducedMotion() {
       setReduced(event.matches);
     };
 
-    media.addEventListener(
-      "change",
-      handleChange
-    );
+    media.addEventListener("change", handleChange);
 
     return () => {
-      media.removeEventListener(
-        "change",
-        handleChange
-      );
+      media.removeEventListener("change", handleChange);
     };
   }, []);
 
@@ -132,8 +106,7 @@ function AnimatedNumber({
 }) {
   const target = countValue(value);
 
-  const [displayValue, setDisplayValue] =
-    useState(0);
+  const [displayValue, setDisplayValue] = useState(0);
 
   const currentValue = useRef(0);
 
@@ -142,23 +115,16 @@ function AnimatedNumber({
   useEffect(() => {
     if (target === null) return;
 
-    if (reducedMotion) {
+    if (reducedMotion || currentValue.current === target) {
       currentValue.current = target;
       setDisplayValue(target);
       return;
     }
 
-    const startValue =
-      currentValue.current;
-
-    if (startValue === target) {
-      setDisplayValue(target);
-      return;
-    }
+    const startValue = currentValue.current;
+    const startTime = performance.now();
 
     let animationFrame;
-
-    const startTime = performance.now();
 
     function animate(now) {
       const progress = Math.min(
@@ -166,31 +132,23 @@ function AnimatedNumber({
         1
       );
 
-      const easing =
-        1 - Math.pow(1 - progress, 3);
+      const easing = 1 - Math.pow(1 - progress, 3);
 
       const nextValue = Math.round(
-        startValue +
-        (target - startValue) * easing
+        startValue + (target - startValue) * easing
       );
 
       currentValue.current = nextValue;
-
       setDisplayValue(nextValue);
 
       if (progress < 1) {
-        animationFrame =
-          requestAnimationFrame(animate);
+        animationFrame = requestAnimationFrame(animate);
       }
     }
 
-    animationFrame =
-      requestAnimationFrame(animate);
+    animationFrame = requestAnimationFrame(animate);
 
-    return () => {
-      cancelAnimationFrame(animationFrame);
-    };
-
+    return () => cancelAnimationFrame(animationFrame);
   }, [target, duration, reducedMotion]);
 
   return (
@@ -199,12 +157,12 @@ function AnimatedNumber({
       aria-label={
         target === null
           ? "Unavailable"
-          : formatValue(target)
+          : numberFormat.format(target)
       }
     >
       {target === null
         ? "—"
-        : formatValue(displayValue)}
+        : numberFormat.format(displayValue)}
     </span>
   );
 }
@@ -214,78 +172,24 @@ function AnimatedNumber({
 // ==========================================
 
 function LiveStatus({ status }) {
+  const labels = {
+    Active: "Live Monitoring",
+    Loading: "Connecting",
+    Refreshing: "Refreshing data",
+    Reconnecting: "Reconnecting · Last known data",
+    Unavailable: "Connection unavailable"
+  };
+
   return (
     <div
       className="tv-live-status"
       data-status={status}
     >
-
       <span className="tv-live-dot" />
 
       <span>
-        {status === "Active"
-          ? "Live Monitoring"
-          : status === "Loading"
-          ? "Connecting"
-          : "Connection unavailable"}
+        {labels[status] || "Connection unavailable"}
       </span>
-
-    </div>
-  );
-}
-
-// ==========================================
-// LIVE CLOCK
-// ==========================================
-
-function LiveClock() {
-  const [now, setNow] = useState(
-    () => new Date()
-  );
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(new Date());
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  const time = now.toLocaleTimeString(
-    "en-US",
-    {
-      timeZone: "America/New_York",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: true
-    }
-  );
-
-  const date = now.toLocaleDateString(
-    "en-US",
-    {
-      timeZone: "America/New_York",
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    }
-  );
-
-  return (
-    <div className="tv-clock">
-
-      <Clock3 aria-hidden="true" />
-
-      <div className="tv-clock-content">
-
-        <strong>{time}</strong>
-
-        <span>{date} · ET</span>
-
-      </div>
-
     </div>
   );
 }
@@ -306,29 +210,22 @@ function CampaignCard({
       href={href}
       className="pacer-card campaign-card tv-animated-card"
     >
-
       <span className="campaign-icon">
         <Icon aria-hidden="true" />
       </span>
 
       <div className="campaign-name">
-
         <h2>{title}</h2>
-
         <p>{description}</p>
-
       </div>
 
       <div className="campaign-count">
-
         <strong>
           <AnimatedNumber value={value} />
         </strong>
 
         <span>filed cases</span>
-
       </div>
-
     </a>
   );
 }
@@ -345,7 +242,6 @@ function PanelHeading({
 }) {
   return (
     <div className="pacer-panel-heading">
-
       <h2>
         <Icon aria-hidden="true" />
         {title}
@@ -356,16 +252,12 @@ function PanelHeading({
           className="campaign-status"
           data-status={status}
         >
-
           <span className="panel-status-dot" />
-
           {status}
-
         </span>
       )}
 
       {children}
-
     </div>
   );
 }
@@ -382,9 +274,7 @@ function MetricRow({
 }) {
   return (
     <div className="metric-row">
-
       <dt>
-
         {Icon ? (
           <Icon
             className={className}
@@ -395,13 +285,11 @@ function MetricRow({
         )}
 
         {label}
-
       </dt>
 
       <dd>
         <AnimatedNumber value={value} />
       </dd>
-
     </div>
   );
 }
@@ -417,14 +305,18 @@ function PrimaryMetric({
 }) {
   return (
     <div>
-
       <dt>{label}</dt>
 
       <dd>
-        {Icon && <Icon className="primary-metric-icon" aria-hidden="true" />}
+        {Icon && (
+          <Icon
+            className="primary-metric-icon"
+            aria-hidden="true"
+          />
+        )}
+
         <AnimatedNumber value={value} />
       </dd>
-
     </div>
   );
 }
@@ -434,9 +326,7 @@ function PrimaryMetric({
 // ==========================================
 
 function FilingChart({ summary }) {
-  const filed = countValue(
-    summary.smaFiled
-  );
+  const filed = countValue(summary.smaFiled);
 
   const values = SMA_STAGES.map(
     ([, key]) => countValue(summary[key])
@@ -445,23 +335,16 @@ function FilingChart({ summary }) {
   const ceiling = Math.max(
     125,
     Math.ceil(
-      Math.max(
-        0,
-        ...values.map(value => value ?? 0)
-      ) / 125
+      Math.max(0, ...values.map(value => value ?? 0)) / 125
     ) * 125
   );
 
-  const step = ceiling / 5;
-
   const ticks = Array.from(
     { length: 6 },
-    (_, index) =>
-      ceiling - index * step
+    (_, index) => ceiling - index * ceiling / 5
   );
 
-  const [chartReady, setChartReady] =
-    useState(false);
+  const [chartReady, setChartReady] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -473,43 +356,31 @@ function FilingChart({ summary }) {
 
   return (
     <figure className="filing-chart tv-filing-chart">
-
       <figcaption>
-
         <h3>
           <TrendingUp aria-hidden="true" />
           Filing Overview
         </h3>
 
         <span>% of filed cases</span>
-
       </figcaption>
 
       <div className="chart-grid">
-
-        <div
-          className="chart-axis"
-          aria-hidden="true"
-        >
-
+        <div className="chart-axis" aria-hidden="true">
           {ticks.map(tick => (
             <span key={tick}>
               {numberFormat.format(tick)}
             </span>
           ))}
-
         </div>
 
         <ol className="chart-columns">
-
           {SMA_STAGES.map(([label], index) => {
             const value = values[index];
 
             const percent =
               filed > 0 && value !== null
-                ? Math.round(
-                    value / filed * 100
-                  )
+                ? Math.round(value / filed * 100)
                 : null;
 
             const barHeight = chartReady
@@ -517,11 +388,7 @@ function FilingChart({ summary }) {
               : 0;
 
             return (
-              <li
-                key={label}
-                className="chart-column"
-              >
-
+              <li key={label} className="chart-column">
                 <strong>
                   <AnimatedNumber value={value} />
                 </strong>
@@ -531,7 +398,6 @@ function FilingChart({ summary }) {
                   aria-hidden="true"
                   data-empty={!value}
                 >
-
                   <div
                     className="chart-bar tv-chart-bar"
                     style={{
@@ -539,34 +405,23 @@ function FilingChart({ summary }) {
                       transitionDelay: `${index * 80}ms`
                     }}
                   />
-
                 </div>
 
                 <span>{label}</span>
 
                 <small>
-
-                  {percent === null
-                    ? "—"
-                    : (
-                      <>
-                        <AnimatedNumber
-                          value={percent}
-                        />
-                        %
-                      </>
-                    )}
-
+                  {percent === null ? "—" : (
+                    <>
+                      <AnimatedNumber value={percent} />
+                      %
+                    </>
+                  )}
                 </small>
-
               </li>
             );
           })}
-
         </ol>
-
       </div>
-
     </figure>
   );
 }
@@ -578,7 +433,6 @@ function FilingChart({ summary }) {
 function SmaPanel({ summary, status }) {
   return (
     <section className="pacer-card monitoring-panel tv-monitoring-panel">
-
       <PanelHeading
         title="Social Media Addiction"
         icon={UsersRound}
@@ -586,7 +440,6 @@ function SmaPanel({ summary, status }) {
       />
 
       <dl className="primary-metrics">
-
         <PrimaryMetric
           label="Filed cases"
           value={summary.smaFiled}
@@ -601,11 +454,9 @@ function SmaPanel({ summary, status }) {
           label="Summons filed"
           value={summary.smaFiledSummons}
         />
-
       </dl>
 
       <dl className="sma-metric-list">
-
         <MetricRow
           label="Confirmation issued"
           value={summary.smaConfirmationIssued}
@@ -618,11 +469,9 @@ function SmaPanel({ summary, status }) {
           value={summary.smaEmailSummons}
           icon={Mail}
         />
-
       </dl>
 
       <FilingChart summary={summary} />
-
     </section>
   );
 }
@@ -636,8 +485,7 @@ function AnimatedProgress({
   total,
   label = "PFAS cases filed"
 }) {
-  const [ready, setReady] =
-    useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -648,13 +496,8 @@ function AnimatedProgress({
   }, []);
 
   const percent =
-    value !== null &&
-    total !== null &&
-    total > 0
-      ? Math.min(
-          100,
-          Math.max(0, value / total * 100)
-        )
+    value !== null && total !== null && total > 0
+      ? Math.min(100, Math.max(0, value / total * 100))
       : 0;
 
   return (
@@ -670,18 +513,12 @@ function AnimatedProgress({
           : undefined
       }
     >
-
       <div
         className="tv-progress-fill"
-        style={{
-          width: `${ready ? percent : 0}%`
-        }}
+        style={{ width: `${ready ? percent : 0}%` }}
       >
-
         <span className="tv-progress-shine" />
-
       </div>
-
     </div>
   );
 }
@@ -691,30 +528,21 @@ function AnimatedProgress({
 // ==========================================
 
 function PfasPanel({ summary, status }) {
-  const filed = countValue(
-    summary.pfasFiled
-  );
+  const filed = countValue(summary.pfasFiled);
+  const total = countValue(summary.totalPfasRecords);
 
-  const total = countValue(
-    summary.totalPfasRecords
-  );
-
-  const hasProgress =
-    filed !== null &&
-    total !== null;
-
-  const remaining = hasProgress
-    ? Math.max(0, total - filed)
-    : null;
+  const remaining =
+    filed !== null && total !== null
+      ? Math.max(0, total - filed)
+      : null;
 
   const percent =
-    hasProgress && total > 0
+    filed !== null && total > 0
       ? Math.round(filed / total * 100)
       : null;
 
   return (
-    <section className="pacer-card monitoring-panel tv-monitoring-panel">
-
+    <section className="pacer-card monitoring-panel tv-monitoring-panel pfas-monitoring-panel">
       <PanelHeading
         title="Water Complaints"
         icon={Droplet}
@@ -722,33 +550,23 @@ function PfasPanel({ summary, status }) {
       />
 
       <div className="pfas-feature">
-
         <div className="pfas-feature-count">
-
           <strong>
-            <AnimatedNumber
-              value={summary.pfasFiled}
-            />
+            <AnimatedNumber value={filed} />
           </strong>
 
           <span>Filed cases</span>
-
         </div>
 
         <div className="pfas-progress">
-
           <div className="pfas-progress-label">
-
-            <span>
-              Filed of total PFAS records
-            </span>
+            <span>Filed of total PFAS records</span>
 
             <strong>
               <AnimatedNumber value={filed} />
               {" / "}
               <AnimatedNumber value={total} />
             </strong>
-
           </div>
 
           <AnimatedProgress
@@ -757,48 +575,33 @@ function PfasPanel({ summary, status }) {
           />
 
           <div className="tv-progress-details">
-
             {remaining !== null && (
               <span className="pfas-progress-note">
-
-                <AnimatedNumber
-                  value={remaining}
-                />
+                <AnimatedNumber value={remaining} />
 
                 {remaining === 1
                   ? " record not yet filed"
                   : " records not yet filed"}
-
               </span>
             )}
 
             {percent !== null && (
               <strong className="tv-progress-percent">
-
-                <AnimatedNumber
-                  value={percent}
-                />
-
+                <AnimatedNumber value={percent} />
                 % completed
-
               </strong>
             )}
-
           </div>
-
         </div>
-
       </div>
 
       <section className="pfas-metrics">
-
         <h3>
           <ClipboardList aria-hidden="true" />
           Key Metrics
         </h3>
 
         <dl>
-
           {PFAS_METRICS.map(([label, key]) => (
             <MetricRow
               key={key}
@@ -811,27 +614,19 @@ function PfasPanel({ summary, status }) {
             label="Not filed"
             value={remaining}
           />
-
         </dl>
-
       </section>
-
     </section>
   );
 }
 
 // ==========================================
-// SCHOOL DISTRICTS MONITORING PANEL
-// CONNECTED TO GOOGLE APPS SCRIPT
+// SCHOOL DISTRICT MONITORING PANEL
 // ==========================================
 
-function SchoolDistrictsPanel({
-  summary,
-  status
-}) {
+function SchoolDistrictsPanel({ summary, status }) {
   return (
     <section className="pacer-card monitoring-panel tv-monitoring-panel">
-
       <PanelHeading
         title="SMA School Districts"
         icon={School}
@@ -839,7 +634,6 @@ function SchoolDistrictsPanel({
       />
 
       <dl className="primary-metrics school-districts-primary">
-
         <PrimaryMetric
           label="Complaint + CCS filed"
           value={summary.schoolDistrictFiled}
@@ -851,15 +645,20 @@ function SchoolDistrictsPanel({
           value={summary.totalSchoolDistrictRecords}
           icon={ListChecks}
         />
-
       </dl>
 
       <dl className="school-districts-metrics">
-        {SCHOOL_DISTRICT_METRICS.map(([label, key, icon]) => (
-          <MetricRow key={key} label={label} value={summary[key]} icon={icon} />
-        ))}
+        {SCHOOL_DISTRICT_METRICS.map(
+          ([label, key, icon]) => (
+            <MetricRow
+              key={key}
+              label={label}
+              value={summary[key]}
+              icon={icon}
+            />
+          )
+        )}
       </dl>
-
     </section>
   );
 }
@@ -868,49 +667,35 @@ function SchoolDistrictsPanel({
 // ACTIVITY ITEM
 // ==========================================
 
-function ActivityItem({
-  activity,
-  index
-}) {
-  const checked =
-    activity.action === "Checked";
+function ActivityItem({ activity, index }) {
+  const checked = activity.action === "Checked";
 
   return (
     <li
       className="team-activity-item tv-activity-item"
-      style={{
-        animationDelay: `${index * 70}ms`
-      }}
+      style={{ animationDelay: `${index * 70}ms` }}
     >
-
       <div
         className={`checkbox-activity-icon ${
-          checked
-            ? "is-checked"
-            : "is-unchecked"
+          checked ? "is-checked" : "is-unchecked"
         }`}
       >
-
         {checked ? (
           <SquareCheck aria-hidden="true" />
         ) : (
           <Square aria-hidden="true" />
         )}
-
       </div>
 
       <div className="team-activity-content">
-
         <strong
           className="team-activity-title"
           title={activity.recordName}
         >
-          {activity.recordName ||
-            "Unnamed record"}
+          {activity.recordName || "Unnamed record"}
         </strong>
 
         <span className="team-activity-field">
-
           <span className="activity-category">
             {activity.sheet}
           </span>
@@ -921,11 +706,9 @@ function ActivityItem({
           >
             {activity.field}
           </span>
-
         </span>
 
         <span className="team-activity-description">
-
           <span
             className={
               checked
@@ -938,54 +721,49 @@ function ActivityItem({
 
           {" · Cell "}
           {activity.cell}
-
         </span>
-
       </div>
 
       <div className="team-activity-date">
-
         <Clock3 aria-hidden="true" />
-
         <span>{activity.date}</span>
-
       </div>
-
     </li>
   );
 }
 
 // ==========================================
-// AUTOMATIC ACTIVITY ROTATION
+// RECENT TEAM ACTIVITY
 // ==========================================
 
-export function RecentActivity({
-  pageSize
-}) {
+export function RecentActivity({ pageSize }) {
   const {
     activities,
     loading,
     error
   } = useTeamActivity();
 
-  const [firstRecord, setFirstRecord] =
-    useState(0);
+  const [lastActivities, setLastActivities] = useState([]);
 
-  const [paused, setPaused] =
-    useState(false);
+  const [firstRecord, setFirstRecord] = useState(0);
+  const [paused, setPaused] = useState(false);
 
-  const reducedMotion =
-    useReducedMotion();
+  const reducedMotion = useReducedMotion();
+
+  // Preserve activity history during connection failures.
+
+  useEffect(() => {
+    if (!loading && !error && Array.isArray(activities)) {
+      setLastActivities(activities);
+    }
+  }, [activities, loading, error]);
 
   const records =
-    Array.isArray(activities)
+    !error && Array.isArray(activities)
       ? activities
-      : [];
+      : lastActivities;
 
-  const limit = Math.max(
-    1,
-    pageSize ?? 3
-  );
+  const limit = Math.max(1, pageSize ?? 3);
 
   const pageCount = Math.max(
     1,
@@ -1002,30 +780,18 @@ export function RecentActivity({
     (page + 1) * limit
   );
 
-  const latestActivityId =
-    records[0]?.id ?? null;
+  const latestActivityId = records[0]?.id ?? null;
 
   const previousLatestId = useRef(null);
 
-  // ======================================
-  // RETURN TO NEWEST ACTIVITY
-  // ======================================
-
   useEffect(() => {
-    if (
-      latestActivityId !==
-      previousLatestId.current
-    ) {
-      previousLatestId.current =
-        latestActivityId;
-
+    if (latestActivityId !== previousLatestId.current) {
+      previousLatestId.current = latestActivityId;
       setFirstRecord(0);
     }
   }, [latestActivityId]);
 
-  // ======================================
-  // AUTOMATIC PAGE ROTATION
-  // ======================================
+  // Automatic activity rotation.
 
   useEffect(() => {
     if (
@@ -1046,15 +812,11 @@ export function RecentActivity({
           pageCount - 1
         );
 
-        const nextPage =
-          (currentPage + 1) % pageCount;
-
-        return nextPage * limit;
+        return ((currentPage + 1) % pageCount) * limit;
       });
     }, ACTIVITY_ROTATION_INTERVAL);
 
     return () => clearInterval(timer);
-
   }, [
     pageSize,
     paused,
@@ -1073,55 +835,39 @@ export function RecentActivity({
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={event => {
-        if (
-          !event.currentTarget.contains(
-            event.relatedTarget
-          )
-        ) {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
           setPaused(false);
         }
       }}
     >
-
       <PanelHeading
-        title={
-          pageSize
-            ? "Team Activity"
-            : "Recent Team Activity"
-        }
+        title={pageSize ? "Team Activity" : "Recent Team Activity"}
         icon={History}
       >
-
         {!pageSize && (
           <div className="tv-activity-heading-actions">
-
             <span className="tv-activity-live">
-
               <span className="tv-live-dot" />
 
-              Live
-
+              {error
+                ? "Reconnecting"
+                : loading
+                ? "Connecting"
+                : "Live"}
             </span>
 
-            <a
-              className="view-all-link"
-              href="#activity"
-            >
+            <a className="view-all-link" href="#activity">
               View all
             </a>
-
           </div>
         )}
-
       </PanelHeading>
 
       {shownRecords.length > 0 ? (
-
         <ul
           className="team-activity-list tv-activity-list"
           key={`${page}-${latestActivityId}`}
         >
-
           {shownRecords.map((activity, index) => (
             <ActivityItem
               key={activity.id ?? index}
@@ -1129,56 +875,38 @@ export function RecentActivity({
               index={index}
             />
           ))}
-
         </ul>
-
       ) : (
-
         <div className="activity-empty">
-
           <History aria-hidden="true" />
 
           <strong>
-
             {loading
               ? "Loading activity..."
               : error
               ? "Activity unavailable"
               : "No recent activity"}
-
           </strong>
 
           {!loading && !error && (
-            <p>
-              Checkbox updates will appear here.
-            </p>
+            <p>Checkbox updates will appear here.</p>
           )}
 
-          {error && (
-            <p>{String(error)}</p>
-          )}
-
+          {error && <p>{String(error)}</p>}
         </div>
-
       )}
 
-      {/* MANUAL PAGINATION */}
+      {/* Manual pagination */}
 
       {pageSize && pageCount > 1 && (
-
         <nav
           className="table-pagination field-pagination"
           aria-label="Activity pagination"
         >
-
           <button
             type="button"
             disabled={page === 0}
-            onClick={() =>
-              setFirstRecord(
-                (page - 1) * limit
-              )
-            }
+            onClick={() => setFirstRecord((page - 1) * limit)}
           >
             Previous
           </button>
@@ -1190,66 +918,42 @@ export function RecentActivity({
           <button
             type="button"
             disabled={page === pageCount - 1}
-            onClick={() =>
-              setFirstRecord(
-                (page + 1) * limit
-              )
-            }
+            onClick={() => setFirstRecord((page + 1) * limit)}
           >
             Next
           </button>
-
         </nav>
-
       )}
 
-      {/* AUTOMATIC ROTATION INDICATOR */}
+      {/* Automatic rotation indicator */}
 
       {!pageSize && pageCount > 1 && (
-
         <div className="tv-activity-pagination">
-
           <span>
             Showing {page * limit + 1}–
-            {Math.min(
-              (page + 1) * limit,
-              records.length
-            )} of {records.length}
+            {Math.min((page + 1) * limit, records.length)}
+            {" of "}{records.length}
           </span>
 
           <div className="tv-pagination-track">
-
             <div
               className="tv-pagination-fill"
               key={`${page}-${latestActivityId}`}
               style={{
-                animationDuration:
-                  `${ACTIVITY_ROTATION_INTERVAL}ms`,
-
+                animationDuration: `${ACTIVITY_ROTATION_INTERVAL}ms`,
                 animationPlayState:
-                  paused ||
-                  reducedMotion ||
-                  loading ||
-                  error
+                  paused || reducedMotion || loading || error
                     ? "paused"
                     : "running"
               }}
             />
-
           </div>
 
-          <span>
-            {page + 1} / {pageCount}
-          </span>
-
+          <span>{page + 1} / {pageCount}</span>
         </div>
-
       )}
 
-      {/* CONNECTION STATUS */}
-
       <div className="team-activity-footer">
-
         <RefreshCw
           aria-hidden="true"
           className={
@@ -1262,29 +966,25 @@ export function RecentActivity({
         />
 
         <span>
-
           {error
-            ? "Activity connection unavailable"
+            ? records.length
+              ? "Reconnecting · Last known activity"
+              : "Activity connection unavailable"
             : loading
             ? "Connecting..."
             : "Automatic refresh every 15 seconds"}
-
         </span>
 
         {!pageSize && (
           <span className="tv-auto-scroll-label">
-
-            {paused || reducedMotion
+            {paused || reducedMotion || loading || error
               ? "Rotation paused"
               : pageCount > 1
               ? "Auto rotation"
               : "Latest activity"}
-
           </span>
         )}
-
       </div>
-
     </section>
   );
 }
@@ -1299,71 +999,82 @@ export default function Header({
   loading,
   error
 }) {
+  // Preserve the last successful summary.
+
+  const [lastSummary, setLastSummary] = useState({});
+
+  const hasCurrentSummary =
+    summary &&
+    Object.keys(summary).length > 0;
+
+  useEffect(() => {
+    if (!loading && !error && hasCurrentSummary) {
+      setLastSummary(summary);
+    }
+  }, [summary, loading, error, hasCurrentSummary]);
+
   const values =
-    loading || error
-      ? {}
-      : summary ?? {};
+    !loading && !error && hasCurrentSummary
+      ? summary
+      : lastSummary;
 
-  const status = loading
-    ? "Loading"
-    : error
-    ? "Unavailable"
-    : "Active";
+  const hasData = Object.keys(values).length > 0;
 
-  // ======================================
-  // SCHOOL DISTRICT CONNECTION
-  // ======================================
+  // Never clear previously loaded metrics on timeout.
+
+  const status = error
+    ? hasData
+      ? "Reconnecting"
+      : "Unavailable"
+    : loading
+    ? hasData
+      ? "Refreshing"
+      : "Loading"
+    : hasData
+    ? "Active"
+    : "Unavailable";
 
   const districtConnected =
     values.schoolDistrictFiled != null &&
     values.totalSchoolDistrictRecords != null;
 
-  const districtStatus =
-    status === "Active" &&
-    !districtConnected
-      ? "Unavailable"
-      : status;
+  const districtStatus = districtConnected
+    ? status
+    : loading
+    ? "Loading"
+    : "Unavailable";
 
-  const districtFiled =
-    districtConnected
-      ? values.schoolDistrictFiled
-      : null;
+  const districtFiled = districtConnected
+    ? values.schoolDistrictFiled
+    : null;
 
   return (
     <div
       className="pacer-home tv-dashboard"
       aria-busy={loading}
     >
-
       {/* HEADER BANNER */}
 
       <header className="pacer-card header-intro tv-header-intro">
-
         <div className="tv-header-copy">
-
           <h1 tabIndex={-1}>
             PACER <span>Tracker</span>
           </h1>
 
-          <p>
-            Case Filing and Document Monitoring
-          </p>
+          <p>Case Filing and Document Monitoring</p>
 
           <LiveStatus status={status} />
-
         </div>
 
         <div
           className="tv-banner-line"
           aria-hidden="true"
         />
-
       </header>
 
       {/* CAMPAIGN CARDS */}
 
       <div className="campaign-grid">
-
         <CampaignCard
           href="#sma"
           title="SMA"
@@ -1387,13 +1098,11 @@ export default function Header({
           value={districtFiled}
           icon={School}
         />
-
       </div>
 
       {/* MONITORING PANELS */}
 
       <div className="monitoring-grid">
-
         <SmaPanel
           summary={values}
           status={status}
@@ -1408,13 +1117,11 @@ export default function Header({
           summary={values}
           status={districtStatus}
         />
-
       </div>
 
       {/* RECENT TEAM ACTIVITY */}
 
       <RecentActivity />
-
     </div>
   );
 }

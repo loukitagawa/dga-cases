@@ -1,16 +1,43 @@
 import { useEffect, useState } from "react";
 
-const API_URL =
-  import.meta.env.VITE_PACER_API_URL;
+const API_URL = import.meta.env.VITE_PACER_API_URL;
+
+// ==========================================
+// CONFIGURATION
+// ==========================================
 
 const REFRESH_INTERVAL = 15000;
+const REQUEST_TIMEOUT = 60000;
+const ERROR_RETRY_INTERVAL = 10000;
+const CALLBACK_GRACE_PERIOD = 600000;
+
+let cachedActivities = [];
+let hasLoadedActivities = false;
+
+// ==========================================
+// SAFE CALLBACK CLEANUP
+// ==========================================
+
+function retireCallback(callbackName) {
+  // Ignore late Google Apps Script responses.
+
+  window[callbackName] = () => {};
+
+  setTimeout(() => {
+    delete window[callbackName];
+  }, CALLBACK_GRACE_PERIOD);
+}
+
+// ==========================================
+// TEAM ACTIVITY HOOK
+// ==========================================
 
 export default function useTeamActivity() {
   const [activities, setActivities] =
-    useState([]);
+    useState(cachedActivities);
 
   const [loading, setLoading] =
-    useState(true);
+    useState(!hasLoadedActivities);
 
   const [error, setError] =
     useState(null);
@@ -19,6 +46,26 @@ export default function useTeamActivity() {
     let mounted = true;
     let pending = false;
     let cleanupRequest = null;
+    let refreshTimer = null;
+
+    // ======================================
+    // SCHEDULE NEXT REQUEST
+    // ======================================
+
+    function scheduleNext(delay) {
+      clearTimeout(refreshTimer);
+
+      if (!mounted) return;
+
+      refreshTimer = setTimeout(
+        loadActivities,
+        delay
+      );
+    }
+
+    // ======================================
+    // LOAD ACTIVITIES
+    // ======================================
 
     function loadActivities() {
       if (!mounted || pending) return;
@@ -50,6 +97,113 @@ export default function useTeamActivity() {
       const script =
         document.createElement("script");
 
+      let timeoutId;
+      let finished = false;
+
+      // ====================================
+      // SAFE CLEANUP
+      // ====================================
+
+      function cleanup() {
+        clearTimeout(timeoutId);
+
+        script.onerror = null;
+
+        script.remove();
+
+        // Do not immediately delete the callback.
+
+        retireCallback(callbackName);
+
+        pending = false;
+        cleanupRequest = null;
+      }
+
+      cleanupRequest = () => {
+        if (finished) return;
+
+        finished = true;
+        cleanup();
+      };
+
+      // ====================================
+      // HANDLE RESPONSE
+      // ====================================
+
+      function finish(requestError, data) {
+        if (finished) return;
+
+        finished = true;
+
+        cleanup();
+
+        if (!mounted) return;
+
+        if (requestError) {
+          setError(requestError);
+
+          setLoading(false);
+
+          scheduleNext(ERROR_RETRY_INTERVAL);
+
+          return;
+        }
+
+        cachedActivities =
+          Array.isArray(data?.activities)
+            ? data.activities
+            : [];
+
+        hasLoadedActivities = true;
+
+        setActivities(cachedActivities);
+
+        setError(null);
+
+        setLoading(false);
+
+        scheduleNext(REFRESH_INTERVAL);
+      }
+
+      // ====================================
+      // REGISTER JSONP CALLBACK
+      // ====================================
+
+      window[callbackName] = data => {
+        if (data?.success) {
+          finish(null, data);
+        } else {
+          finish(
+            data?.error ||
+            "Unable to load activity."
+          );
+        }
+      };
+
+      // ====================================
+      // HANDLE NETWORK ERROR
+      // ====================================
+
+      script.onerror = () => {
+        finish(
+          "Failed to load team activity."
+        );
+      };
+
+      // ====================================
+      // HANDLE TIMEOUT
+      // ====================================
+
+      timeoutId = setTimeout(() => {
+        finish(
+          "Activity request timed out."
+        );
+      }, REQUEST_TIMEOUT);
+
+      // ====================================
+      // API PARAMETERS
+      // ====================================
+
       url.searchParams.set(
         "action",
         "activities"
@@ -65,86 +219,27 @@ export default function useTeamActivity() {
         Date.now()
       );
 
-      let timeout;
-
-      function cleanup() {
-        clearTimeout(timeout);
-
-        script.remove();
-
-        delete window[callbackName];
-
-        pending = false;
-        cleanupRequest = null;
-      }
-
-      cleanupRequest = cleanup;
-
-      window[callbackName] = data => {
-        if (mounted) {
-          if (data?.success) {
-            setActivities(
-              Array.isArray(data.activities)
-                ? data.activities
-                : []
-            );
-
-            setError(null);
-
-          } else {
-            setError(
-              data?.error ||
-              "Unable to load activity."
-            );
-          }
-
-          setLoading(false);
-        }
-
-        cleanup();
-      };
-
-      script.onerror = () => {
-        if (mounted) {
-          setError(
-            "Failed to load activity."
-          );
-
-          setLoading(false);
-        }
-
-        cleanup();
-      };
-
-      timeout = setTimeout(() => {
-        if (mounted) {
-          setError(
-            "Activity request timed out."
-          );
-
-          setLoading(false);
-        }
-
-        cleanup();
-      }, 15000);
-
       script.src = url.toString();
+
       script.async = true;
 
       document.body.appendChild(script);
     }
 
+    // ======================================
+    // INITIAL REQUEST
+    // ======================================
+
     loadActivities();
 
-    const interval = setInterval(
-      loadActivities,
-      REFRESH_INTERVAL
-    );
+    // ======================================
+    // COMPONENT CLEANUP
+    // ======================================
 
     return () => {
       mounted = false;
 
-      clearInterval(interval);
+      clearTimeout(refreshTimer);
 
       if (cleanupRequest) {
         cleanupRequest();

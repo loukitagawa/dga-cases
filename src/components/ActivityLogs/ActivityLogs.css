@@ -1,0 +1,272 @@
+.activity-logs {
+  --log-surface: #171719;
+  --log-border: #2b2b2e;
+  width: min(100%, 82rem);
+  margin-inline: auto;
+  padding-block: clamp(0.375rem, 1vw, 1rem);
+}
+
+.log-heading,
+.log-heading-title,
+.log-panel-heading,
+.log-footer,
+.log-pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.log-heading,
+.log-panel-heading,
+.log-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.log-heading {
+  margin-bottom: 1.125rem;
+}
+
+.log-heading h1,
+.log-panel-heading h2 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.log-heading h1 {
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+  letter-spacing: -0.045em;
+}
+
+.log-heading-icon {
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #5a2e24;
+  border-radius: 0.625rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.log-feed-status,
+.log-campaign,
+.log-action {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--log-border);
+  border-radius: 0.375rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.log-feed-status {
+  background: var(--log-surface);
+}
+
+.log-feed-status svg {
+  color: var(--green);
+}
+
+.log-feed-status[data-error="true"] svg {
+  color: var(--red);
+}
+
+.log-panel {
+  border: 1px solid var(--log-border);
+  border-radius: 0.75rem;
+  background: var(--log-surface);
+}
+
+.log-panel-heading,
+.log-footer {
+  padding: 0.75rem 1rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-panel-heading h2 {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.log-table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: start;
+}
+
+.log-table th,
+.log-table td {
+  padding: 0.55rem 1rem;
+  border-top: 1px solid var(--log-border);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.log-table thead {
+  background: #1e1e21;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.log-table thead th:nth-child(1) { width: 26%; }
+.log-table thead th:nth-child(2) { width: 18%; }
+.log-table thead th:nth-child(3) { width: 22%; }
+.log-table thead th:nth-child(4) { width: 15%; }
+
+.log-table tbody {
+  color: var(--text);
+  font-size: 0.8125rem;
+}
+
+.log-table tbody th {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.log-table tbody tr:nth-child(even) {
+  background: #1a1a1d;
+}
+
+.log-table tbody tr:hover {
+  background: #212124;
+}
+
+.log-campaign {
+  background: var(--accent-soft);
+  color: #ffad98;
+}
+
+.log-cell {
+  display: block;
+  color: var(--muted);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+.log-action {
+  background: #252529;
+}
+
+.log-action[data-checked="true"] {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.log-action svg {
+  flex: none;
+}
+
+.log-date {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.log-footer {
+  border-top: 1px solid var(--log-border);
+}
+
+.log-pagination {
+  flex-wrap: wrap;
+}
+
+.log-pagination button {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--log-border);
+  border-radius: 0.375rem;
+  background: #252529;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.log-pagination button:hover:enabled {
+  border-color: var(--accent);
+}
+
+.log-pagination button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.log-empty {
+  display: grid;
+  min-height: 10rem;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem;
+  border-top: 1px solid var(--log-border);
+  color: var(--muted);
+  text-align: center;
+}
+
+.log-empty strong {
+  color: var(--ink);
+}
+
+.log-empty p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.log-message {
+  margin: 0.25rem 1rem 0.75rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 740px) {
+  .log-table,
+  .log-table tbody {
+    display: block;
+  }
+
+  .log-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .log-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.375rem 0.625rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--log-border);
+  }
+
+  .log-table tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .log-table tbody td:nth-child(2),
+  .log-table .log-date {
+    text-align: end;
+  }
+
+  .log-change {
+    grid-column: 1 / -1;
+  }
+}

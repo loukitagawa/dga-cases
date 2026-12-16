@@ -1,23 +1,44 @@
-
 const API_URL = import.meta.env.VITE_PACER_API_URL;
 
 // ==========================================
-// GET PACER DATA
+// CONFIGURATION
 // ==========================================
 
-export function getPacerData(signal) {
+const REQUEST_TIMEOUT = 60000;
+const CACHE_DURATION = 10000;
+const MAX_RETRIES = 1;
+const RETRY_DELAY = 2000;
+const CALLBACK_GRACE_PERIOD = 600000;
+
+let cachedData = null;
+let cachedAt = 0;
+let pendingRequest = null;
+
+// ==========================================
+// SAFE CALLBACK CLEANUP
+// ==========================================
+
+function retireCallback(callbackName) {
+  window[callbackName] = () => {};
+
+  setTimeout(() => {
+    delete window[callbackName];
+  }, CALLBACK_GRACE_PERIOD);
+}
+
+// ==========================================
+// JSONP REQUEST
+// ==========================================
+
+function requestPacerData() {
   return new Promise((resolve, reject) => {
     if (!API_URL) {
       reject(
-        new Error("Google Apps Script URL is missing.")
+        new Error(
+          "Google Apps Script URL is missing."
+        )
       );
-      return;
-    }
 
-    if (signal?.aborted) {
-      reject(
-        new Error("Request cancelled.")
-      );
       return;
     }
 
@@ -27,8 +48,11 @@ export function getPacerData(signal) {
       url = new URL(API_URL);
     } catch {
       reject(
-        new Error("Invalid Google Apps Script URL.")
+        new Error(
+          "Invalid Google Apps Script URL."
+        )
       );
+
       return;
     }
 
@@ -45,21 +69,22 @@ export function getPacerData(signal) {
     let timeoutId;
 
     // ======================================
-    // CLEANUP
+    // SAFE CLEANUP
     // ======================================
 
     function cleanup() {
       clearTimeout(timeoutId);
 
+      script.onerror = null;
+
       script.remove();
 
-      delete window[callbackName];
-
-      signal?.removeEventListener(
-        "abort",
-        onAbort
-      );
+      retireCallback(callbackName);
     }
+
+    // ======================================
+    // FINISH REQUEST
+    // ======================================
 
     function finish(error, data) {
       if (finished) return;
@@ -75,14 +100,8 @@ export function getPacerData(signal) {
       }
     }
 
-    function onAbort() {
-      finish(
-        new Error("Request cancelled.")
-      );
-    }
-
     // ======================================
-    // HANDLE GOOGLE APPS SCRIPT RESPONSE
+    // JSONP CALLBACK
     // ======================================
 
     window[callbackName] = data => {
@@ -129,16 +148,20 @@ export function getPacerData(signal) {
     };
 
     // ======================================
-    // ERROR HANDLING
+    // NETWORK ERROR
     // ======================================
 
     script.onerror = () => {
       finish(
         new Error(
-          "Unable to load Google Apps Script. Check deployment access and URL."
+          "Unable to connect to Google Apps Script."
         )
       );
     };
+
+    // ======================================
+    // REQUEST TIMEOUT
+    // ======================================
 
     timeoutId = setTimeout(() => {
       finish(
@@ -146,16 +169,10 @@ export function getPacerData(signal) {
           "Google Apps Script request timed out."
         )
       );
-    }, 20000);
-
-    signal?.addEventListener(
-      "abort",
-      onAbort,
-      { once: true }
-    );
+    }, REQUEST_TIMEOUT);
 
     // ======================================
-    // REQUEST ALL PACER RECORDS
+    // API PARAMETERS
     // ======================================
 
     url.searchParams.set(
@@ -179,4 +196,166 @@ export function getPacerData(signal) {
 
     document.body.appendChild(script);
   });
+}
+
+// ==========================================
+// AUTOMATIC RETRY
+// ==========================================
+
+async function requestWithRetry() {
+  let lastError;
+
+  for (
+    let attempt = 0;
+    attempt <= MAX_RETRIES;
+    attempt++
+  ) {
+    try {
+      return await requestPacerData();
+
+    } catch (error) {
+      lastError = error;
+
+      console.warn(
+        `PACER request attempt ${attempt + 1} failed:`,
+        error.message
+      );
+
+      if (attempt < MAX_RETRIES) {
+        await new Promise(resolve =>
+          setTimeout(resolve, RETRY_DELAY)
+        );
+      }
+    }
+  }
+
+  throw lastError;
+}
+
+// ==========================================
+// ABORT HANDLING
+// ==========================================
+
+function withAbort(promise, signal) {
+  if (!signal) return promise;
+
+  if (signal.aborted) {
+    return Promise.reject(
+      new DOMException(
+        "Request cancelled.",
+        "AbortError"
+      )
+    );
+  }
+
+  return new Promise((resolve, reject) => {
+    function cleanup() {
+      signal.removeEventListener(
+        "abort",
+        onAbort
+      );
+    }
+
+    function onAbort() {
+      cleanup();
+
+      reject(
+        new DOMException(
+          "Request cancelled.",
+          "AbortError"
+        )
+      );
+    }
+
+    signal.addEventListener(
+      "abort",
+      onAbort,
+      { once: true }
+    );
+
+    promise.then(
+      data => {
+        cleanup();
+        resolve(data);
+      },
+
+      error => {
+        cleanup();
+        reject(error);
+      }
+    );
+  });
+}
+
+// ==========================================
+// GET PACER DATA
+// ==========================================
+
+export function getPacerData(signal) {
+  if (signal?.aborted) {
+    return Promise.reject(
+      new DOMException(
+        "Request cancelled.",
+        "AbortError"
+      )
+    );
+  }
+
+  // Return recently cached data.
+
+  if (
+    cachedData &&
+    Date.now() - cachedAt < CACHE_DURATION
+  ) {
+    return withAbort(
+      Promise.resolve(cachedData),
+      signal
+    );
+  }
+
+  // Share existing API request.
+
+  if (pendingRequest) {
+    return withAbort(
+      pendingRequest,
+      signal
+    );
+  }
+
+  // Start a new API request.
+
+  pendingRequest = requestWithRetry()
+    .then(data => {
+      cachedData = data;
+
+      cachedAt = Date.now();
+
+      return data;
+    })
+    .finally(() => {
+      pendingRequest = null;
+    });
+
+  return withAbort(
+    pendingRequest,
+    signal
+  );
+}
+
+// ==========================================
+// GET LAST SUCCESSFUL DATA
+// ==========================================
+
+export function getCachedPacerData() {
+  return cachedData;
+}
+
+// ==========================================
+// CLEAR CACHE
+// ==========================================
+
+export function clearPacerCache() {
+  cachedData = null;
+
+  cachedAt = 0;
 }

@@ -1,17 +1,11 @@
-﻿.pacer-home,
-.activity-page {
-  --unit: clamp(1px, 0.125cqi, 1.6px);
+﻿.pacer-home {
+  --unit: clamp(0.65px, min(0.125cqi, 0.185cqb), 2px);
   --card-border: #29292b;
   --card-background: #171719;
   --card-padding: calc(10 * var(--unit));
   color: var(--ink);
   font-size: calc(10 * var(--unit));
   line-height: 1.35;
-}
-
-.pacer-home {
-  --unit: clamp(0.65px, min(0.125cqi, 0.185cqb), 2px);
-
   display: grid;
   flex: 1;
   grid-template-rows: auto auto minmax(min-content, 1fr) auto;
@@ -31,16 +25,12 @@
 .pacer-home p,
 .pacer-home dl,
 .pacer-home dd,
-.pacer-home figure,
-.activity-page h1,
-.activity-page h2,
-.activity-page p {
+.pacer-home figure {
   margin: 0;
 }
 
 .pacer-home h2,
-.pacer-home h3,
-.activity-page h2 {
+.pacer-home h3 {
   font-size: inherit;
   font-weight: 700;
 }
@@ -534,17 +524,12 @@
   white-space: nowrap;
 }
 
-.activity-page h1 {
-  margin-bottom: 0.75em;
-}
-
 @container (max-width: 640px) {
   .monitoring-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .pacer-home,
-  .activity-page {
+  .pacer-home {
     --unit: 1.15px;
     font-size: 0.8125rem;
   }
@@ -1591,52 +1576,6 @@
 
 .view-all-link:hover {
   color: #ff6947;
-}
-
-/* =========================================
-   PAGINATION
-========================================= */
-
-.recent-activity .field-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: 10px;
-
-  padding: 10px 14px;
-
-  border-top: 1px solid #303033;
-}
-
-.recent-activity .field-pagination button {
-  padding: 6px 12px;
-
-  border: 1px solid #3c3c40;
-  border-radius: 5px;
-
-  background: #242426;
-
-  color: #ffffff;
-
-  font-size: 12px;
-
-  cursor: pointer;
-}
-
-.recent-activity .field-pagination button:hover {
-  border-color: #ef4524;
-  color: #ef4524;
-}
-
-.recent-activity .field-pagination button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.recent-activity .field-pagination span {
-  color: #a1a1aa;
-  font-size: 11px;
 }
 
 /* =========================================
