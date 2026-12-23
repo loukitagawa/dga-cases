@@ -1,14 +1,14 @@
-﻿
-import {
+﻿import {
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore
+  useSyncExternalStore,
 } from "react";
 
 import Header from "./components/Header/Header";
+
 import ActivityLogs from "./components/ActivityLogs/ActivityLogs";
 
 import PfasTable from "./components/PfasTable/PfasTable";
@@ -16,6 +16,8 @@ import PfasTable from "./components/PfasTable/PfasTable";
 import SmaTable from "./components/SmaTable/SmaTable";
 
 import SchoolDistrictsTable from "./components/SchoolDistrictsTable/SchoolDistrictsTable";
+
+import EmailDashboard from "./components/EmailDashboard/EmailDashboard";
 
 import Sidebar from "./components/Sidebar/Sidebar";
 
@@ -32,11 +34,12 @@ const PAGE_TITLES = {
   pfas: "PFAS",
   sma: "SMA",
   "school-districts": "SMA School Districts",
-  activity: "Activity Logs"
+  email: "PFAS Email Tracker",
+  activity: "Activity Logs",
 };
 
 // ==========================================
-// PAGE NAVIGATION
+// NAVIGATION
 // ==========================================
 
 function subscribeToPage(onChange) {
@@ -70,7 +73,7 @@ function App() {
   const {
     data,
     loading,
-    error
+    error,
   } = usePacerData();
 
   const page = useSyncExternalStore(
@@ -82,18 +85,18 @@ function App() {
 
   const contentRef = useRef(null);
 
+  const previousPage = useRef(page);
+
   const [viewport, setViewport] =
     useState({
       width: 0,
-      height: 0
+      height: 0,
     });
-
-  const previousPage = useRef(page);
 
   const title = PAGE_TITLES[page];
 
   // ========================================
-  // GOOGLE APPS SCRIPT DATA
+  // EXISTING PACER DATA
   // ========================================
 
   const summary =
@@ -115,7 +118,7 @@ function App() {
       : null;
 
   // ========================================
-  // AUTOMATIC VIEWPORT SCALING
+  // VIEWPORT SCALING
   // ========================================
 
   const fitPage = useCallback(() => {
@@ -124,11 +127,33 @@ function App() {
     const content = contentRef.current;
 
     if (!frame || !content) return;
-    if (frame.parentElement?.dataset.page === "activity") return;
+
+    const currentPage =
+      frame.parentElement?.dataset.page;
+
+    if (
+      currentPage === "activity" ||
+      currentPage === "email"
+    ) {
+      content.style.removeProperty(
+        "--page-fit-width"
+      );
+
+      content.style.removeProperty(
+        "--page-fit-height"
+      );
+
+      content.style.setProperty(
+        "--page-scale",
+        "1"
+      );
+
+      return;
+    }
 
     const {
       clientWidth: width,
-      clientHeight: height
+      clientHeight: height,
     } = frame;
 
     if (width <= 0 || height <= 0) {
@@ -155,11 +180,8 @@ function App() {
       height / Math.max(1, naturalHeight)
     );
 
-    // Make room horizontally before scaling
-    // the home dashboard.
-
     const canWiden =
-      frame.parentElement?.dataset.page === "home" &&
+      currentPage === "home" &&
       naturalWidth <= width;
 
     if (
@@ -193,10 +215,9 @@ function App() {
 
       return {
         width,
-        height
+        height,
       };
     });
-
   }, []);
 
   // ========================================
@@ -222,27 +243,39 @@ function App() {
     return () => {
       observer.disconnect();
     };
-
   }, [fitPage]);
 
   // ========================================
-  // REFIT WHEN DATA OR PAGE CHANGES
+  // REFIT
   // ========================================
 
   useLayoutEffect(() => {
     fitPage();
-
   }, [
     fitPage,
     page,
     data,
     loading,
     error,
-    viewport
+    viewport,
   ]);
 
   // ========================================
-  // DOCUMENT TITLE AND PAGE FOCUS
+  // RESET SCROLL
+  // ========================================
+
+  useLayoutEffect(() => {
+    const frame = viewportRef.current;
+
+    if (!frame) return;
+
+    frame.scrollTop = 0;
+
+    frame.scrollLeft = 0;
+  }, [page]);
+
+  // ========================================
+  // DOCUMENT TITLE
   // ========================================
 
   useEffect(() => {
@@ -252,49 +285,43 @@ function App() {
         : `${title} | DGA PACER Tracker`;
 
     if (previousPage.current !== page) {
-      contentRef.current
-        ?.querySelector("h1")
-        ?.focus({
-          preventScroll: true
+      const heading =
+        contentRef.current?.querySelector("h1");
+
+      if (heading) {
+        heading.setAttribute("tabindex", "-1");
+
+        heading.focus({
+          preventScroll: true,
         });
+      }
 
       previousPage.current = page;
     }
-
   }, [page, title]);
 
   // ========================================
-  // APPLICATION UI
+  // UI
   // ========================================
 
   return (
     <div className="app-shell">
-
-      {/* SIDEBAR */}
-
       <Sidebar page={page} />
-
-      {/* MAIN DASHBOARD */}
 
       <main
         className="dashboard"
         data-page={page}
         aria-label={title}
       >
-
         <div
           className="dashboard-viewport"
           ref={viewportRef}
         >
-
           <div
             className="dashboard-page"
             ref={contentRef}
           >
-
-            {/* =================================
-                HOME DASHBOARD
-            ================================= */}
+            {/* HOME */}
 
             {page === "home" && (
               <Header
@@ -305,22 +332,20 @@ function App() {
               />
             )}
 
-            {/* =================================
-                API CONNECTION ERROR
-            ================================= */}
+            {/* PACER CONNECTION ERROR */}
 
-            {error && page !== "activity" && (
-              <div
-                className="api-error"
-                role="alert"
-              >
-                {error}
-              </div>
-            )}
+            {error &&
+              page !== "activity" &&
+              page !== "email" && (
+                <div
+                  className="api-error"
+                  role="alert"
+                >
+                  {String(error)}
+                </div>
+              )}
 
-            {/* =================================
-                PFAS TABLE
-            ================================= */}
+            {/* PFAS */}
 
             {page === "pfas" && (
               <PfasTable
@@ -331,9 +356,7 @@ function App() {
               />
             )}
 
-            {/* =================================
-                SMA TABLE
-            ================================= */}
+            {/* SMA */}
 
             {page === "sma" && (
               <SmaTable
@@ -344,9 +367,7 @@ function App() {
               />
             )}
 
-            {/* =================================
-                SMA SCHOOL DISTRICTS TABLE
-            ================================= */}
+            {/* SCHOOL DISTRICTS */}
 
             {page === "school-districts" && (
               <SchoolDistrictsTable
@@ -357,18 +378,20 @@ function App() {
               />
             )}
 
-            {/* =================================
-                ACTIVITY LOGS
-            ================================= */}
+            {/* LIVE EMAIL DASHBOARD */}
 
-            {page === "activity" && <ActivityLogs />}
+            {page === "email" && (
+              <EmailDashboard />
+            )}
 
+            {/* ACTIVITY LOGS */}
+
+            {page === "activity" && (
+              <ActivityLogs />
+            )}
           </div>
-
         </div>
-
       </main>
-
     </div>
   );
 }

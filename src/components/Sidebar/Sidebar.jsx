@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ClipboardList, Droplet, House, Maximize, Minimize, PanelLeftClose, PanelLeftOpen, Scale, School, UsersRound } from "lucide-react";
+import { ClipboardList, Droplet, House, Mail, Maximize, Minimize, PanelLeftClose, PanelLeftOpen, Scale, School, UsersRound } from "lucide-react";
 import "./Sidebar.css";
 
 const PAGES = [
@@ -7,6 +7,7 @@ const PAGES = [
   { id: "sma", label: "SMA", icon: UsersRound },
   { id: "pfas", label: "PFAS", icon: Droplet },
   { id: "school-districts", label: "SMA School Districts", icon: School },
+  { id: "email", label: "Email", icon: Mail },
   { id: "activity", label: "Activity logs", icon: ClipboardList }
 ];
 
