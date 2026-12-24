@@ -1,6 +1,5 @@
 const API_URL =
-  import.meta.env.VITE_EMAIL_API_URL ||
-  "/api/email";
+  import.meta.env.VITE_EMAIL_API_URL;
 
 // ==========================================
 // CONFIGURATION
@@ -14,6 +13,8 @@ const MAX_RETRIES = 1;
 
 const RETRY_DELAY = 2000;
 
+const CALLBACK_GRACE_PERIOD = 600000;
+
 let cachedData = null;
 
 let cachedAt = 0;
@@ -21,20 +22,271 @@ let cachedAt = 0;
 let pendingRequest = null;
 
 // ==========================================
-// REQUEST EMAIL DATA
+// SAFE CALLBACK CLEANUP
 // ==========================================
 
-async function requestEmailData() {
-  const controller = new AbortController();
+function retireCallback(callbackName) {
+  window[callbackName] = () => {};
 
-  const timeoutId = setTimeout(() => {
-    controller.abort();
-  }, REQUEST_TIMEOUT);
+  setTimeout(() => {
+    delete window[callbackName];
+  }, CALLBACK_GRACE_PERIOD);
+}
 
-  try {
-    const url = new URL(
-      API_URL,
-      window.location.origin
+// ==========================================
+// SORT BY COMPLETION PERCENTAGE
+// ==========================================
+
+export function sortByPercentage(a, b) {
+  const percentageA =
+    a.total > 0
+      ? a.resolved / a.total
+      : -1;
+
+  const percentageB =
+    b.total > 0
+      ? b.resolved / b.total
+      : -1;
+
+  const nameA =
+    a.employee || a.plaintiff || "";
+
+  const nameB =
+    b.employee || b.plaintiff || "";
+
+  return (
+    percentageB - percentageA ||
+    b.resolved - a.resolved ||
+    nameA.localeCompare(nameB)
+  );
+}
+
+// ==========================================
+// JSONP REQUEST
+// ==========================================
+
+function requestEmailData() {
+  return new Promise((resolve, reject) => {
+    if (!API_URL) {
+      reject(
+        new Error(
+          "VITE_EMAIL_API_URL is missing."
+        )
+      );
+
+      return;
+    }
+
+    let url;
+
+    try {
+      url = new URL(API_URL);
+
+    } catch {
+      reject(
+        new Error(
+          "Invalid Email Apps Script URL."
+        )
+      );
+
+      return;
+    }
+
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "script.google.com" ||
+      !url.pathname.endsWith("/exec")
+    ) {
+      reject(
+        new Error(
+          "Use your Email Apps Script deployment URL."
+        )
+      );
+
+      return;
+    }
+
+    const callbackName =
+      "emailCallback_" +
+      Date.now() +
+      "_" +
+      Math.random().toString(36).slice(2);
+
+    const script =
+      document.createElement("script");
+
+    let finished = false;
+
+    let timeoutId;
+
+    // ======================================
+    // CLEANUP
+    // ======================================
+
+    function cleanup() {
+      clearTimeout(timeoutId);
+
+      script.onerror = null;
+
+      script.onload = null;
+
+      script.remove();
+
+      retireCallback(callbackName);
+    }
+
+    // ======================================
+    // FINISH REQUEST
+    // ======================================
+
+    function finish(error, data) {
+      if (finished) return;
+
+      finished = true;
+
+      cleanup();
+
+      if (error) {
+        reject(error);
+      } else {
+        resolve(data);
+      }
+    }
+
+    // ======================================
+    // JSONP CALLBACK
+    // ======================================
+
+    window[callbackName] = data => {
+      if (!data?.success) {
+        finish(
+          new Error(
+            data?.error ||
+            "Email Apps Script returned an error."
+          )
+        );
+
+        return;
+      }
+
+      if (!Array.isArray(data.records)) {
+        finish(
+          new Error(
+            "Email records are missing."
+          )
+        );
+
+        return;
+      }
+
+      if (!Array.isArray(data.sheets)) {
+        finish(
+          new Error(
+            "Email sheet summaries are missing."
+          )
+        );
+
+        return;
+      }
+
+      const records = [...data.records].sort(
+        sortByPercentage
+      );
+
+      const sheets = data.sheets.map(sheet => ({
+        ...sheet,
+
+        team: Array.isArray(sheet.team)
+          ? [...sheet.team].sort(
+              sortByPercentage
+            )
+          : [],
+
+        dailyActivity:
+          Array.isArray(sheet.dailyActivity)
+            ? sheet.dailyActivity
+            : [],
+      }));
+
+      finish(null, {
+        success: true,
+
+        version: data.version ?? null,
+
+        records,
+
+        sheets,
+
+        summary: data.summary ?? {},
+
+        team: Array.isArray(data.team)
+          ? [...data.team].sort(
+              sortByPercentage
+            )
+          : [],
+
+        dailyActivity:
+          Array.isArray(data.dailyActivity)
+            ? data.dailyActivity
+            : [],
+
+        lastUpdated:
+          data.lastUpdated ?? null,
+      });
+    };
+
+    // ======================================
+    // NETWORK ERROR
+    // ======================================
+
+    script.onerror = () => {
+      finish(
+        new Error(
+          "Unable to connect to Email Apps Script. " +
+          "Check your deployment URL and permissions."
+        )
+      );
+    };
+
+    // ======================================
+    // INVALID JSONP RESPONSE
+    // ======================================
+
+    script.onload = () => {
+      if (!finished) {
+        finish(
+          new Error(
+            "Email Apps Script did not return JSONP. " +
+            "Deploy the latest Apps Script version."
+          )
+        );
+      }
+    };
+
+    // ======================================
+    // TIMEOUT
+    // ======================================
+
+    timeoutId = setTimeout(() => {
+      finish(
+        new Error(
+          "Email Apps Script request timed out."
+        )
+      );
+    }, REQUEST_TIMEOUT);
+
+    // ======================================
+    // API PARAMETERS
+    // ======================================
+
+    url.searchParams.set(
+      "action",
+      "all"
+    );
+
+    url.searchParams.set(
+      "callback",
+      callbackName
     );
 
     url.searchParams.set(
@@ -42,81 +294,14 @@ async function requestEmailData() {
       Date.now()
     );
 
-    const response = await fetch(
-      url.toString(),
-      {
-        method: "GET",
+    script.src = url.toString();
 
-        headers: {
-          Accept: "application/json",
-        },
+    script.async = true;
 
-        cache: "no-store",
+    script.referrerPolicy = "no-referrer";
 
-        credentials: "same-origin",
-
-        signal: controller.signal,
-      }
-    );
-
-    const contentType =
-      response.headers.get("content-type") || "";
-
-    if (!contentType.includes("application/json")) {
-      throw new Error(
-        "Email API returned an invalid response. Check vite.config.js."
-      );
-    }
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.error ||
-        "Unable to retrieve email records."
-      );
-    }
-
-    if (!Array.isArray(result.records)) {
-      throw new Error(
-        "Email records are missing."
-      );
-    }
-
-    return {
-      success: true,
-
-      records: result.records,
-
-      sheets: Array.isArray(result.sheets)
-        ? result.sheets
-        : [],
-
-      summary: result.summary ?? {},
-
-      team: Array.isArray(result.team)
-        ? result.team
-        : [],
-
-      dailyActivity:
-        Array.isArray(result.dailyActivity)
-          ? result.dailyActivity
-          : [],
-
-      lastUpdated:
-        result.lastUpdated ?? null,
-    };
-  } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error(
-        "Email API request timed out."
-      );
-    }
-
-    throw error;
-  } finally {
-    clearTimeout(timeoutId);
-  }
+    document.body.appendChild(script);
+  });
 }
 
 // ==========================================
@@ -133,6 +318,7 @@ async function requestWithRetry() {
   ) {
     try {
       return await requestEmailData();
+
     } catch (error) {
       lastError = error;
 
@@ -226,6 +412,8 @@ export function getEmailData(
     );
   }
 
+  // Return recent cached data.
+
   if (
     !force &&
     cachedData &&
@@ -237,12 +425,16 @@ export function getEmailData(
     );
   }
 
+  // Share existing requests.
+
   if (pendingRequest) {
     return withAbort(
       pendingRequest,
       signal
     );
   }
+
+  // Start new request.
 
   pendingRequest = requestWithRetry()
     .then(data => {
@@ -263,7 +455,7 @@ export function getEmailData(
 }
 
 // ==========================================
-// GET CACHE
+// GET CACHED EMAIL DATA
 // ==========================================
 
 export function getCachedEmailData() {
@@ -271,7 +463,7 @@ export function getCachedEmailData() {
 }
 
 // ==========================================
-// CLEAR CACHE
+// CLEAR EMAIL CACHE
 // ==========================================
 
 export function clearEmailCache() {

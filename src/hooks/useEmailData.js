@@ -22,11 +22,11 @@ const REFRESH_INTERVAL = 15000;
 
 export default function useEmailData() {
   const [data, setData] = useState(
-    getCachedEmailData
+    () => getCachedEmailData()
   );
 
   const [loading, setLoading] = useState(
-    !getCachedEmailData()
+    () => !getCachedEmailData()
   );
 
   const [refreshing, setRefreshing] =
@@ -35,14 +35,14 @@ export default function useEmailData() {
   const [error, setError] =
     useState("");
 
-  const controllerRef = useRef(null);
+  const activeRef = useRef(false);
 
   const pendingRef = useRef(false);
 
-  const activeRef = useRef(true);
+  const controllerRef = useRef(null);
 
   // ========================================
-  // LOAD DATA
+  // LOAD EMAIL DATA
   // ========================================
 
   const loadData = useCallback(
@@ -61,7 +61,11 @@ export default function useEmailData() {
 
       controllerRef.current = controller;
 
-      setRefreshing(true);
+      if (getCachedEmailData()) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
 
       try {
         const result = await getEmailData(
@@ -77,6 +81,7 @@ export default function useEmailData() {
 
           setError("");
         }
+
       } catch (err) {
         if (
           activeRef.current &&
@@ -87,11 +92,14 @@ export default function useEmailData() {
             "Unable to retrieve email records."
           );
         }
+
       } finally {
         if (
           controllerRef.current === controller
         ) {
           pendingRef.current = false;
+
+          controllerRef.current = null;
 
           if (
             activeRef.current &&
@@ -106,6 +114,14 @@ export default function useEmailData() {
     },
     []
   );
+
+  // ========================================
+  // MANUAL REFRESH
+  // ========================================
+
+  const refresh = useCallback(() => {
+    return loadData(true);
+  }, [loadData]);
 
   // ========================================
   // AUTOMATIC REFRESH
@@ -124,41 +140,37 @@ export default function useEmailData() {
       }
     }, REFRESH_INTERVAL);
 
-    function handleVisibility() {
+    // Refresh when returning to the page.
+
+    function handleVisibilityChange() {
       if (
         document.visibilityState === "visible"
       ) {
-        loadData();
+        loadData(true);
       }
     }
 
     document.addEventListener(
       "visibilitychange",
-      handleVisibility
+      handleVisibilityChange
     );
 
     return () => {
       activeRef.current = false;
 
+      pendingRef.current = false;
+
       clearInterval(interval);
 
       controllerRef.current?.abort();
 
-      pendingRef.current = false;
+      controllerRef.current = null;
 
       document.removeEventListener(
         "visibilitychange",
-        handleVisibility
+        handleVisibilityChange
       );
     };
-  }, [loadData]);
-
-  // ========================================
-  // MANUAL REFRESH
-  // ========================================
-
-  const refresh = useCallback(() => {
-    return loadData(true);
   }, [loadData]);
 
   return {
