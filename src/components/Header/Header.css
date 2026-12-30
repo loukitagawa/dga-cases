@@ -2858,3 +2858,32 @@
   }
 
 }
+/* =========================================
+   FIX HEADER IMAGE – FULL WIDTH
+========================================= */
+
+.pacer-home .header-intro::before {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  max-height: none;
+
+  margin: 0;
+  aspect-ratio: auto;
+
+  background:
+    linear-gradient(
+      to right,
+      rgba(16, 12, 10, 0.56),
+      transparent 52%
+    ),
+    url("../../assets/pacer-legal-header.jpg")
+      center center / cover no-repeat;
+
+  mask-image: none;
+
+  z-index: -1;
+  content: "";
+}
